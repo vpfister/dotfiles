@@ -26,6 +26,18 @@
     useHttpPath = true
     username = vpfister
 
+# pi clones and updates its package from the URL without .git.
+[credential "https://github.com/mistralai/mistral-pi"]
+    helper =
+    helper = !gh auth git-credential
+    useHttpPath = true
+    username = vpfister
+[credential "https://github.com/mistralai/mistral-pi.git"]
+    helper =
+    helper = !gh auth git-credential
+    useHttpPath = true
+    username = vpfister
+
 # Own namespace: a prefix rule on purpose, so every vpfister repo is covered.
 [url "https://github.com/vpfister/"]
     insteadOf = git@github.com:vpfister/

@@ -64,6 +64,7 @@ alias cc='CLAUDE_CODE_DISABLE_AGENT_VIEW=1 claude'
 alias cca='CLAUDE_CODE_DISABLE_AGENT_VIEW=0 claude agents'
 if [[ "$(uname)" == "Linux" ]]; then
   alias cc='CLAUDE_CODE_DISABLE_AGENT_VIEW=1 "$HOME/.local/bin/with-agent-github" claude'
+  alias pi='"$HOME/.local/bin/with-agent-github" pi'
 fi
 
 # Linux agents inherit their Git config; Mac keeps its existing SSH setup.

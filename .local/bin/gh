@@ -4,7 +4,7 @@
 The check reads argv, which the shell has already parsed, so heredocs and quoting
 in the surrounding command cannot confuse it. Approved merges go through
 `gh-approved`, which a settings.json ask rule gates behind Vincent's prompt.
-Codex shells have no such prompt, so they cannot use `gh-approved`.
+Codex and pi shells have no such prompt, so they cannot use `gh-approved`.
 """
 
 import os
@@ -24,8 +24,12 @@ def real_gh() -> str:
     sys.exit("gh wrapper: no real gh found on PATH")
 
 
+def without_prompt() -> bool:
+    return "CODEX_THREAD_ID" in os.environ or os.environ.get("PI_CODING_AGENT") == "true"
+
+
 def in_agent() -> bool:
-    return os.environ.get("CLAUDECODE") == "1" or "CODEX_THREAD_ID" in os.environ
+    return os.environ.get("CLAUDECODE") == "1" or without_prompt()
 
 
 def is_merge(args: list[str]) -> bool:
@@ -54,11 +58,11 @@ def main() -> None:
     args = sys.argv[1:]
     approved = Path(sys.argv[0]).name == "gh-approved"
     if in_agent() and is_merge(args):
+        if without_prompt():
+            sys.exit("Codex and pi sessions cannot merge. Ask Vincent to merge.")
         if not approved:
             sys.exit("Merges need Vincent's approval. Ask him, and only after his explicit go rerun the "
                      "same command with `gh-approved` in place of `gh`.")
-        if "CODEX_THREAD_ID" in os.environ:
-            sys.exit("Codex sessions cannot merge. Ask Vincent to merge.")
     os.execv(real_gh(), ["gh", *args])
 
 

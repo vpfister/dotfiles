@@ -24,6 +24,8 @@ class GhWrapperTest(unittest.TestCase):
             env["CLAUDECODE"] = "1"
         elif agent == "codex":
             env["CODEX_THREAD_ID"] = "t"
+        elif agent == "pi":
+            env["PI_CODING_AGENT"] = "true"
         return subprocess.run([str(exe), *args], env=env, cwd=self.dir, capture_output=True, text=True)
 
     def assertPasses(self, result):
@@ -54,7 +56,7 @@ class GhWrapperTest(unittest.TestCase):
             ["api", "graphql", "-F", "query=@q.graphql"],
             ["api", "graphql", "--input", "-"],
         ]:
-            for agent in ["claude", "codex"]:
+            for agent in ["claude", "codex", "pi"]:
                 with self.subTest(args=args, agent=agent):
                     self.assertBlocked(self.run_gh(*args, agent=agent))
 
@@ -64,6 +66,7 @@ class GhWrapperTest(unittest.TestCase):
     def test_approved_merge_passes_for_claude_only(self):
         self.assertPasses(self.run_gh("pr", "merge", "123", exe=APPROVED))
         self.assertBlocked(self.run_gh("pr", "merge", "123", exe=APPROVED, agent="codex"))
+        self.assertBlocked(self.run_gh("pr", "merge", "123", exe=APPROVED, agent="pi"))
 
 
 if __name__ == "__main__":
