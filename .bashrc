@@ -58,6 +58,8 @@ alias l='ls -CF'
 alias dotfiles='git --git-dir=$HOME/.dotfiles/ --work-tree=$HOME'
 command -v lazygit &>/dev/null && alias lgdots='lazygit --git-dir=$HOME/.dotfiles/ --work-tree=$HOME'
 [ -x /mnt/vast/shared/eyeballer_cli/eye ] && alias eye='/mnt/vast/shared/eyeballer_cli/eye'
+# NO_COLOR is set in this environment; iamb honours it and renders without colours.
+alias iamb='env -u NO_COLOR iamb'
 
 # Claude Code (cc shadows /usr/bin/cc interactively; build tools are unaffected)
 alias cc='CLAUDE_CODE_DISABLE_AGENT_VIEW=1 claude'
