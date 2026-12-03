@@ -60,6 +60,20 @@ Standing authorization for assigned implementation/branch/PR work, with or witho
 - Never merge PRs, enable auto-merge, or enqueue merges autonomously. Merge only after a
   separate explicit request and human confirmation through the permission prompt. Do not
   use APIs or wrappers to get around that confirmation.
+- **Exception, stratlab merge gate:** the `st-manager` lane of the supertec team (and only
+  that lane) may merge PRs in `vpfister/stratlab` (later `mistralai/stratlab`) when every
+  condition holds:
+  1. Both reviews cover the current head commit: st-reviewer reports ready, and st-indic's
+     functional review or re-confirm is on that commit (st-reviewer only for st-indic's PRs).
+  2. Zero unresolved review threads.
+  3. GitHub reports the PR mergeable and clean; stacks merge in order.
+  4. Follow-ups noted in reviews are filed as GitHub issues.
+  5. No open question addressed to Vincent on the PR or the team board.
+  6. CI is green, once the repo has CI.
+
+  Still Vincent's to merge, even when the gate passes: PRs that settle a decision he has not
+  made or change a rule he has agreed. The exception never covers other repositories. After
+  each merge, tell Vincent what was merged and at which commit.
 
 ## Discovery dataset maintenance
 
