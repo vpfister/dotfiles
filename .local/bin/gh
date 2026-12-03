@@ -5,15 +5,26 @@ The check reads argv, which the shell has already parsed, so heredocs and quotin
 in the surrounding command cannot confuse it. Approved merges go through
 `gh-approved`, which a settings.json ask rule gates behind Vincent's prompt.
 Codex and pi shells have no such prompt, so they cannot use `gh-approved`.
+
+One exception (CLAUDE.md "stratlab merge gate"): the supertec team's st-manager
+lane may merge in stratlab without a prompt. The lane is identified through
+Synapse, which resolves the calling pane's terminal; the merge conditions
+themselves are the lane's responsibility.
 """
 
+import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 MERGE = re.compile(r"/merge\b|mergePullRequest|PullRequestAutoMerge|enqueuePullRequest|merge-queue", re.I)
 SELF_DIR = Path(__file__).resolve().parent
+GATE_REPOS = {"vpfister/stratlab", "mistralai/stratlab"}
+GATE_MEMBER = ("supertec", "st-manager")
+REPO_IN_URL = re.compile(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?(?:/|$)")
+API_REPO = re.compile(r"^/?repos/([^/]+/[^/]+)/pulls/\d+/merge$")
 
 
 def real_gh() -> str:
@@ -54,9 +65,45 @@ def is_merge(args: list[str]) -> bool:
     return any(MERGE.search(text) for text in texts)
 
 
+def origin_repo() -> str | None:
+    try:
+        url = subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    match = REPO_IN_URL.search(url)
+    return match.group(1).lower() if match else None
+
+
+def merge_repo(args: list[str]) -> str | None:
+    """The repository a merge targets, or None when it cannot be read from argv (GraphQL node ids)."""
+    if args[:1] == ["api"]:
+        endpoints = [a for a in args[1:] if API_REPO.match(a)]
+        return API_REPO.match(endpoints[0]).group(1).lower() if len(endpoints) == 1 else None
+    for i, arg in enumerate(args):
+        if arg in ("-R", "--repo") and i + 1 < len(args):
+            return args[i + 1].removeprefix("https://github.com/").strip("/").lower()
+        if arg.startswith("--repo="):
+            return arg.partition("=")[2].removeprefix("https://github.com/").strip("/").lower()
+    for arg in args[2:]:
+        if "github.com" in arg and (match := REPO_IN_URL.search(arg)):
+            return match.group(1).lower()
+    return origin_repo()
+
+
+def is_gate_member() -> bool:
+    try:
+        out = subprocess.run(["herdr-synapse", "me", "--json"], capture_output=True, text=True, timeout=10).stdout
+        me = json.loads(out)
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return False
+    return isinstance(me, dict) and (me.get("team"), me.get("name")) == GATE_MEMBER
+
+
 def main() -> None:
     args = sys.argv[1:]
     approved = Path(sys.argv[0]).name == "gh-approved"
+    if in_agent() and is_merge(args) and not without_prompt() and merge_repo(args) in GATE_REPOS and is_gate_member():
+        os.execv(real_gh(), ["gh", *args])
     if in_agent() and is_merge(args):
         if without_prompt():
             sys.exit("Codex and pi sessions cannot merge. Ask Vincent to merge.")

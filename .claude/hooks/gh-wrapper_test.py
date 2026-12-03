@@ -17,16 +17,19 @@ class GhWrapperTest(unittest.TestCase):
         fake.parent.mkdir()
         fake.write_text("#!/bin/sh\necho REAL \"$@\"\n")
         fake.chmod(0o755)
+        synapse = self.dir / "bin/herdr-synapse"
+        synapse.write_text("#!/bin/sh\necho \"$STUB_ME\"\n")
+        synapse.chmod(0o755)
 
-    def run_gh(self, *args, exe=WRAPPER, agent="claude"):
-        env = {"PATH": "{}:{}:/usr/bin:/bin".format(WRAPPER.parent, self.dir / "bin"), "HOME": str(Path.home())}
+    def run_gh(self, *args, exe=WRAPPER, agent="claude", me="", cwd=None):
+        env = {"PATH": "{}:/usr/bin:/bin".format(self.dir / "bin"), "HOME": str(Path.home()), "STUB_ME": me}
         if agent == "claude":
             env["CLAUDECODE"] = "1"
         elif agent == "codex":
             env["CODEX_THREAD_ID"] = "t"
         elif agent == "pi":
             env["PI_CODING_AGENT"] = "true"
-        return subprocess.run([str(exe), *args], env=env, cwd=self.dir, capture_output=True, text=True)
+        return subprocess.run([str(exe), *args], env=env, cwd=cwd or self.dir, capture_output=True, text=True)
 
     def assertPasses(self, result):
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -67,6 +70,33 @@ class GhWrapperTest(unittest.TestCase):
         self.assertPasses(self.run_gh("pr", "merge", "123", exe=APPROVED))
         self.assertBlocked(self.run_gh("pr", "merge", "123", exe=APPROVED, agent="codex"))
         self.assertBlocked(self.run_gh("pr", "merge", "123", exe=APPROVED, agent="pi"))
+
+
+    def test_stratlab_gate(self):
+        manager = '{"team": "supertec", "name": "st-manager"}'
+        clone = self.dir / "stratlab"
+        subprocess.run(["git", "init", "-q", str(clone)], check=True)
+        subprocess.run(["git", "-C", str(clone), "remote", "add", "origin", "git@github.com:vpfister/stratlab.git"], check=True)
+        for args in [
+            ["pr", "merge", "12", "--squash", "--repo", "vpfister/stratlab"],
+            ["pr", "merge", "https://github.com/vpfister/stratlab/pull/12"],
+            ["api", "-X", "PUT", "repos/vpfister/stratlab/pulls/12/merge"],
+        ]:
+            with self.subTest(args=args):
+                self.assertPasses(self.run_gh(*args, me=manager))
+        self.assertPasses(self.run_gh("pr", "merge", "12", me=manager, cwd=clone))
+        self.assertPasses(self.run_gh("stack", "merge", "12", "--yes", me=manager, cwd=clone))
+        for args, me in [
+            (["pr", "merge", "12", "--repo", "mistralai/mistral"], manager),
+            (["pr", "merge", "12"], manager),  # cwd is not a stratlab clone
+            (["api", "graphql", "-f", "query=mutation { mergePullRequest(input: {}) { clientMutationId } }"], manager),
+            (["pr", "merge", "12", "--repo", "vpfister/stratlab"], '{"team": "supertec", "name": "st-core"}'),
+            (["pr", "merge", "12", "--repo", "vpfister/stratlab"], '{"team": "fleet", "name": "st-manager"}'),
+            (["pr", "merge", "12", "--repo", "vpfister/stratlab"], "not json"),
+        ]:
+            with self.subTest(args=args, me=me):
+                self.assertBlocked(self.run_gh(*args, me=me))
+        self.assertBlocked(self.run_gh("pr", "merge", "12", "--repo", "vpfister/stratlab", agent="codex", me=manager))
 
 
 if __name__ == "__main__":
