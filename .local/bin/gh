@@ -23,6 +23,13 @@ MERGE = re.compile(r"/merge\b|mergePullRequest|PullRequestAutoMerge|enqueuePullR
 SELF_DIR = Path(__file__).resolve().parent
 GATE_REPOS = {"vpfister/stratlab", "mistralai/stratlab"}
 GATE_MEMBER = ("supertec", "st-manager")
+# New fleet system (Vincent, 2026-12-04): a Pi session merges when its FLEET_NAME is the repo's merger.
+# The fleet extension's merge gate has checked the PR before the command reaches this wrapper.
+FLEET_MERGERS = {
+    "vpfister/stratlab": "st-manager",
+    "mistralai/stratlab": "st-manager",
+    "vpfister/fleet-gate-test": "gate-probe",  # scratch repo for gate tests
+}
 REPO_IN_URL = re.compile(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?(?:/|$)")
 API_REPO = re.compile(r"^/?repos/([^/]+/[^/]+)/pulls/\d+/merge$")
 
@@ -103,6 +110,9 @@ def main() -> None:
     args = sys.argv[1:]
     approved = Path(sys.argv[0]).name == "gh-approved"
     if in_agent() and is_merge(args) and not without_prompt() and merge_repo(args) in GATE_REPOS and is_gate_member():
+        os.execv(real_gh(), ["gh", *args])
+    if (is_merge(args) and os.environ.get("PI_CODING_AGENT") == "true"
+            and os.environ.get("FLEET_NAME") and FLEET_MERGERS.get(merge_repo(args) or "") == os.environ["FLEET_NAME"]):
         os.execv(real_gh(), ["gh", *args])
     if in_agent() and is_merge(args):
         if without_prompt():

@@ -1,6 +1,6 @@
 ---
 name: fix-ssh
-description: Use when SSH-agent auth fails on a login pod / cluster. Two cases. (1) Stale agent — "fix the stale ssh", /fix-ssh, git/ssh suddenly asks for a password or key, `ssh-add -l` says "Error connecting to agent", `~/.ssh/agent.sock` dangles. (2) Agent alive but `SSH_AUTH_SOCK` unset — `git@github.com: Permission denied (publickey)` from a non-interactive `ssh host 'cmd'`, an srun/sbatch step, or registry-touching tooling (composite_token_count, dataset registration) while interactive shells work fine; also covers why `ssh -A` and gh-over-HTTPS do not work for mistralai repos. Not for cluster-to-cluster tunnels (see cluster-tunnels).
+description: 'Use when SSH-agent auth fails on a login pod / cluster. Two cases. (1) Stale agent — "fix the stale ssh", /fix-ssh, git/ssh suddenly asks for a password or key, `ssh-add -l` says "Error connecting to agent", `~/.ssh/agent.sock` dangles. (2) Agent alive but `SSH_AUTH_SOCK` unset — `git@github.com: Permission denied (publickey)` from a non-interactive `ssh host ''cmd''`, an srun/sbatch step, or registry-touching tooling (composite_token_count, dataset registration) while interactive shells work fine; also covers why `ssh -A` and gh-over-HTTPS do not work for mistralai repos. Not for cluster-to-cluster tunnels (see cluster-tunnels).'
 ---
 
 # Fix stale SSH agent forwarding

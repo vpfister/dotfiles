@@ -1,6 +1,6 @@
 ---
 name: ml4-sft
-description: Run the ML4 FinanceQA SFT workflow end to end — register SFT datasets and run DataHunter / the obvious-issues mask judge, validate a MINT mixture, launch and size SFT ablation sweeps, launch repair score and monitor thunderdome evals, and prepare a MINT SFT recipe-freeze submission PR. Use for any of: dataset registration, `recipe_staging.py`, mixture validation, `slurm_serve_and_eval`, `run-scoring`, non-regression evals, FAB/FABv11, or #mint-submissions-sft.
+description: 'Run the ML4 FinanceQA SFT workflow end to end — register SFT datasets and run DataHunter / the obvious-issues mask judge, validate a MINT mixture, launch and size SFT ablation sweeps, launch repair score and monitor thunderdome evals, and prepare a MINT SFT recipe-freeze submission PR. Use for any of: dataset registration, `recipe_staging.py`, mixture validation, `slurm_serve_and_eval`, `run-scoring`, non-regression evals, FAB/FABv11, or #mint-submissions-sft.'
 ---
 
 # ML4 FinanceQA SFT
