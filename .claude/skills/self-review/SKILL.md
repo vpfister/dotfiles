@@ -251,12 +251,14 @@ you fixed presents the defect as the design, which is worse than saying nothing.
 **Refine it with the author until they accept it.**
 
 - Propose one or two wordings for the Motivation, short enough to judge at a glance, with
-  the Summary below it.
+  the Summary below it. Put them where the author reads: in the conversation when they
+  are in it, otherwise in a file they can comment on, linked where they will see it.
 - The author comments, edits or suggests. Adopt what works; point out ambiguity or a
   factual error in a suggestion and offer a correction. Repeat; one round may be enough.
 - Their accepted words go in verbatim. Don't polish them afterwards.
 - Acceptance is an explicit "ok" on the whole description. Silence, elapsed time, green
-  CI or a general instruction to coach is not.
+  CI, a general instruction to coach, a deadline or a standing permission to edit PRs
+  and mark them ready is not. Only the author can waive this, for a named PR.
 
 Until accepted, a draft PR's body starts with the line `Description pending author
 review.`; remove it on acceptance. If later fixes change what the PR delivers, re-open the

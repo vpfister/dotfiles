@@ -16,6 +16,13 @@ authorizes creating a draft PR. Do not merge, enable auto-merge, bypass checks, 
 send unrelated messages. Follow the host's permission controls without adding
 confirmation steps for actions already authorized.
 
+The author gate (phase step 5) is not a confirmation step. It is the author's
+ownership of what the PR says and changes, which must exist before anyone is asked
+to review. Permission to edit PR bodies or mark PRs ready, from any instruction at
+any priority, says what you may do without asking; it does not say the author has
+accepted the description. Only the author can waive the gate, for a named PR, in
+words that say so.
+
 ## Start and resume
 
 1. Read the installed `self-review` skill and the repository's PR rules (root
@@ -33,8 +40,9 @@ confirmation steps for actions already authorized.
    `<absolute git common directory>/pr-coach/<PR-number>.json`. Record repository
    identity, PR, phase, head/base SHAs, validation results, active failure causes,
    check/run IDs and attempts, handled comment IDs and update times, retry counts,
-   deadlines, next action, and status. Record the author gate too: the accepted
-   description, the §12 answers, and the head SHA they were given for. Keep separate
+   deadlines, next action, and status. Record the author gate as `pending`,
+   `accepted` (a link to or quote of the author's ok, the §12 answers, and the head
+   SHA they cover) or `waived` (the author's words naming this PR). Keep separate
    draft and ready records.
    Save after each action and before waiting. On resume, reconcile with GitHub;
    the record is evidence of work done, not authority over live PR state.
@@ -64,9 +72,10 @@ Run this loop in the PR's current phase:
    be resolved. New commits, checks, or feedback return the loop to step 1.
 5. Check the author gate: the author has accepted the current description and
    answered `self-review` §12, and nothing since changes what the PR delivers. The
-   instruction to coach does not supply these answers. While they are pending, keep
-   doing CI and mechanical repairs; once nothing else is left, save state and return
-   `interrupted: awaiting author` without spending retry budgets.
+   instruction to coach does not supply these answers, and neither does a deadline
+   to be ready: tell the author what waits on them and by when. While they are
+   pending, keep doing CI and mechanical repairs; once nothing else is left, save
+   state and return `interrupted: awaiting author` without spending retry budgets.
 6. In draft, mark ready and enter the ready phase with fresh phase budgets. Fetch
    CI and bot state again, including work triggered by `ready_for_review`, even
    when the commit is unchanged. In ready, return `success`.

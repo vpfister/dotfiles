@@ -52,7 +52,8 @@ Standing authorization for assigned implementation/branch/PR work, with or witho
 
 - Stage, commit, and push task-related changes to the assigned branch.
 - Create and edit PRs (title, body, labels), answer comments and review threads, resolve
-  addressed bot threads, and mark PRs ready.
+  addressed bot threads, and mark PRs ready once the author has accepted the description
+  (`self-review` §13); this authorization does not waive that.
 - Fetch, pull, rebase, resolve conflicts, and force-push with `--force-with-lease`,
   including the necessary updates within an assigned PR stack.
 - Rerun CI and make scoped fixes. Preserve unrelated work and other contributors' changes.
