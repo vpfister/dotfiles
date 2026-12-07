@@ -52,12 +52,14 @@ MAC_USER="vincent.pfister"     # your username on the Mac (must match `whoami`, 
 #   down   -> disable Remote Login
 #   status -> report whether sshd serves on :22
 # The per-user SSH access list (com.apple.access_ssh SACL) is intentionally NOT
-# managed here — decouple sshd from it once via `pam_sacl -> optional` in
-# /etc/pam.d/sshd (see SKILL.md). That removes the moving part that used to drop
-# the connection right after Touch ID.
+# managed here. Instead sshd is decoupled from it via `pam_sacl -> optional` in
+# /etc/pam.d/sshd (sshd's PAM stack only; sudo/login/screensaver are separate
+# files). macOS updates rewrite that file back to `required`, which denies
+# `ssh mac` right after Touch ID, so `up` re-applies the edit when it finds it reverted.
 # Needs sudo; `systemsetup -setremotelogin` also needs your TERMINAL to have Full
 # Disk Access. Set to "" to leave the Mac's sshd completely untouched.
 MANAGE_MAC_SSHD="yes"
+PAM_SSHD="/etc/pam.d/sshd"
 
 # Keep the Mac's sshd loaded *between* `up` runs: install a root LaunchDaemon that
 # re-bootstraps com.openssh.sshd every MAINTAIN_INTERVAL seconds (in case sleep /
@@ -129,6 +131,34 @@ _mac_sshd_up() {
     || print -r -- "  ! couldn't enable Remote Login — grant your TERMINAL Full Disk Access, or toggle it in System Settings > Sharing"
 }
 
+_mac_pam_sacl_required() {  # sudo-free: the file is world-readable
+  grep -Eq '^account[[:space:]]+required[[:space:]]+pam_sacl\.so' "$PAM_SSHD" 2>/dev/null
+}
+
+# Re-apply `pam_sacl -> optional` after a macOS update reverted it. Touches only
+# that one line of sshd's PAM file; refuses if the rewrite would change anything else.
+_mac_pam_fix() {
+  _manage_mac || return 0
+  _mac_pam_sacl_required || return 0
+  print -r -- "  mac pam:   pam_sacl is 'required' in $PAM_SSHD (reverted by a macOS update?) — setting it to 'optional'"
+  if ! sudo -v -p '  [sudo] Mac password for %u (type it, then press Enter): '; then
+    print -r -- "  ! sudo not authorized — 'ssh mac' will be denied until pam_sacl is optional"
+    return 0
+  fi
+  local tmp; tmp=$(mktemp) || return 0
+  sed -E 's/^(account[[:space:]]+)required([[:space:]]+pam_sacl\.so)/\1optional\2/' "$PAM_SSHD" >"$tmp"
+  if [[ "$(diff "$PAM_SSHD" "$tmp" | grep -c '^[<>]')" != 2 ]]; then
+    print -r -- "  ! unexpected rewrite of $PAM_SSHD — left untouched; edit line 'account required pam_sacl.so' by hand"
+    rm -f "$tmp"; return 0
+  fi
+  local bak="$PAM_SSHD.bak.$(date +%Y%m%d-%H%M%S)"
+  sudo cp -p "$PAM_SSHD" "$bak"
+  sudo cp "$tmp" "$PAM_SSHD"   # cp onto the existing file keeps its root:wheel owner/mode
+  rm -f "$tmp"
+  sudo launchctl kickstart -k system/com.openssh.sshd 2>/dev/null || true
+  print -r -- "  mac pam:   pam_sacl -> optional (backup: $bak); sshd restarted"
+}
+
 _mac_sshd_down() {
   _manage_mac || return 0
   print -r -- "  mac sshd:  sudo needed to disable Remote Login"
@@ -148,6 +178,11 @@ _mac_sshd_status() {
     print -r -- "  UP    mac sshd (:22 serving)"
   else
     print -r -- "  DOWN  mac sshd (:22 not serving — Remote Login off?)"
+  fi
+  if _mac_pam_sacl_required; then
+    print -r -- "  WARN  mac pam_sacl is 'required' in $PAM_SSHD — 'ssh mac' is denied; run 'up' to fix"
+  else
+    print -r -- "  OK    mac pam_sacl not required (sshd ignores the SSH access list)"
   fi
   if [[ -f "$MAINTAIN_PLIST" ]]; then
     print -r -- "  OK    mac maintainer installed ($MAINTAIN_LABEL, every ${MAINTAIN_INTERVAL}s)"
@@ -201,6 +236,7 @@ _mac_maintain_remove() {
 
 up() {
   # 0) (macOS) make sure the laptop's own sshd is reachable as "mac"
+  _mac_pam_fix
   _mac_sshd_up
   _mac_maintain_install
 
