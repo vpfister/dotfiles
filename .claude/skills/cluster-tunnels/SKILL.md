@@ -96,7 +96,9 @@ scp ./file mac:~/Downloads/     # copy to the laptop
    grep -n sacl /etc/pam.d/sshd        # now reads "optional"
    sudo launchctl kickstart -k system/com.openssh.sshd
    ```
-   Scope is **sshd-only** — each `/etc/pam.d/<service>` is a separate stack, so `sudo`, GUI login, the screensaver unlock and Screen Sharing are untouched. It removes the per-user SSH *allowlist* (the "only these users" toggle), **not** authentication: a login still needs your key/password, and sshd is only reachable over the loopback reverse tunnel. Keep the `.bak` (a macOS update may rewrite the file).
+   Scope is **sshd-only** — each `/etc/pam.d/<service>` is a separate stack, so `sudo`, GUI login, the screensaver unlock and Screen Sharing are untouched. It removes the per-user SSH *allowlist* (the "only these users" toggle), **not** authentication: a login still needs your key/password, and sshd is only reachable over the loopback reverse tunnel.
+
+   **A macOS update can revert the line to `required`.** `cluster-tunnels status` then warns (`WARN mac pam_sacl is 'required'`), and the next `cluster-tunnels up` re-applies the edit itself: it rewrites only that one line (refuses if anything else would change), keeps a backup `/etc/pam.d/sshd.bak.<timestamp>` and restarts sshd. Until that `up`, `ssh mac` is denied. The commands above remain the manual fallback.
 2. **Full Disk Access for your terminal** — so `up` can run `systemsetup -setremotelogin`. System Settings -> Privacy & Security -> Full Disk Access -> add your terminal -> relaunch it. Without it, `up` prints a warning and you enable Remote Login by hand.
 3. **Your key in `~/.ssh/authorized_keys`** — the source authenticates with the agent-forwarded Secure-Enclave key, so its *public* half must be present:
    ```
