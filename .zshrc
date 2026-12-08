@@ -18,6 +18,9 @@ else
     export SSH_AUTH_SOCK="$HOME/.ssh/agent.sock"
   fi
   unset _sock
+  # /etc/shell-config points ~/.ssh/ssh_auth_sock.<host> at the socket a new shell inherited; under Herdr that is
+  # the server's long-dead one, which broke ssh for every process on the per-host path. Follow agent.sock instead.
+  [ -L "$HOME/.ssh/agent.sock" ] && ln -sfn "$HOME/.ssh/agent.sock" "$HOME/.ssh/ssh_auth_sock.$(hostname)"
 fi
 
 # direnv
