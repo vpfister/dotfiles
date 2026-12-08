@@ -152,7 +152,7 @@ From a long, flaky debugging session on macOS **Tahoe 26 / OpenSSH 10.2**. Treat
 - **Username case-sensitivity** (OpenSSH 10.2 / Tahoe): the config `User`, the Mac account, and the group member must match case (`whoami`).
 - **Isolate network/tunnel vs. account** — reproduce on pure loopback to rule out the IP/tunnel:
   - On the Mac: `sudo /usr/sbin/sshd -ddd -p 2223 -E /tmp/x.log`, then `ssh -p 2223 localhost` -> read the reason in `/tmp/x.log`.
-  - Tunnel is healthy if, from the source, `bash -c 'exec 3<>/dev/tcp/127.0.0.1/12224; head -c 40 <&3'` returns a banner (or holds open).
+  - Tunnel is healthy if, from the source, `timeout 8 bash -c 'exec 3<>/dev/tcp/127.0.0.1/12224; IFS= read -r -t 5 l <&3; echo "$l"'` prints an `SSH-2.0-...` banner. Read a line, not a byte count: the Mac's banner is ~22 bytes, so `head -c 40` blocks and looks like a hang.
 - **Other suspects:** `pam_opendirectory` account denial (`log show --last 2m --predicate 'process == "opendirectoryd"' --info --debug`); or the Tahoe 26.3.x `/private/tmp/com.apple.launchd.*/Listeners` socket bug (blocks SSH pre-auth — `rm` it).
 
 ## Gotchas (hard-won)
